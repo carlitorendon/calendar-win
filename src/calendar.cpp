@@ -951,7 +951,7 @@ static bool ParseDate(const std::wstring& s, int& y, int& m, int& d) {
     }
     if (toks.empty()) return false;
 
-    y = g.viewY; m = g.viewM; d = 0;
+    y = g.viewY; m = g.viewM; d = -1; // -1 until a day is typed, so a typed 0 is caught below
     if (toks.size() == 1 && !toks[0].num && (toks[0].word == L"today" || toks[0].word == L"t" || toks[0].word == L"now")) {
         int z = TodaySerial(); CivilFromDays(z, y, m, d); return true;
     }
@@ -998,7 +998,8 @@ static bool ParseDate(const std::wstring& s, int& y, int& m, int& d) {
     }
 
     if (y < 1 || y > 9999 || m < 1 || m > 12) return false;
-    if (d != 0 && (d < 1 || d > DaysInMonth(y, m))) return false;
+    if (d == -1) d = 0; // no day given: the caller shows the month without a selection
+    else if (d < 1 || d > DaysInMonth(y, m)) return false;
     return true;
 }
 

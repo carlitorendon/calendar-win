@@ -159,7 +159,8 @@ static void TestParseDate() {
     }
 
     for (const wchar_t* s : {L"", L"   ", L"2/30", L"2/29/2027", L"13/1", L"0/5", L"foo", L"ma",
-                             L"may june", L"5/28/2027/1", L"28x", L"may 2027 28 1", L"10000"}) {
+                             L"may june", L"5/28/2027/1", L"28x", L"may 2027 28 1", L"10000",
+                             L"5/0", L"5/00", L"0", L"may 0", L"0 may 2027", L"5/0/2027"}) { // a typed day of 0
         CHECK_IN(!ParseDate(s, y, m, d), s);
     }
 }

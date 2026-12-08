@@ -1150,12 +1150,17 @@ static void CenterOnCursorMonitor(HWND hwnd) {
     POINT pt; GetCursorPos(&pt);
     HMONITOR mon = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
     MONITORINFO mi{sizeof(mi)}; GetMonitorInfo(mon, &mi);
-    UINT dx = 96, dy = 96; GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &dx, &dy);
-    int w = int(std::lround(L::W * dx / 96.0)), h = int(std::lround(L::H * dx / 96.0));
+    UINT dpi = 96, dpiY = 96; GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &dpi, &dpiY); // effective DPI is uniform
+    int w = int(std::lround(L::W * dpi / 96.0)), h = int(std::lround(L::H * dpi / 96.0));
     const RECT& wa = mi.rcWork;
     int x = wa.left + (wa.right - wa.left - w) / 2;
     int y = wa.top + (wa.bottom - wa.top - h) / 2;
     SetWindowPos(hwnd, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    // Moving onto a monitor with another DPI sends WM_DPICHANGED during that call, which may shift the
+    // window. It is on the target monitor now, so a second call places it exactly.
+    RECT r; GetWindowRect(hwnd, &r);
+    if (r.left != x || r.top != y || r.right - r.left != w || r.bottom - r.top != h)
+        SetWindowPos(hwnd, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
 // ---------------------------------------------------------------------------
@@ -1225,8 +1230,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_DPICHANGED: {
         g.dpi = HIWORD(wp);
         if (g.rt) g.rt->SetDpi(float(g.dpi), float(g.dpi));
+        // Windows suggests the old size scaled by the DPI ratio, which is wrong when the window was sized for
+        // the target monitor in advance (CenterOnCursorMonitor). Keep the suggested center, size from the layout.
         const RECT* r = reinterpret_cast<const RECT*>(lp);
-        SetWindowPos(hwnd, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE);
+        int w = int(std::lround(L::W * g.dpi / 96.0)), h = int(std::lround(L::H * g.dpi / 96.0));
+        int cx = (r->left + r->right) / 2, cy = (r->top + r->bottom) / 2;
+        SetWindowPos(hwnd, nullptr, cx - w / 2, cy - h / 2, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
         return 0;
     }
 

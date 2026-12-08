@@ -334,6 +334,9 @@ static void ApplyWindowTheme() {
     DwmSetWindowAttribute(g.hwnd, 20 /*DWMWA_USE_IMMERSIVE_DARK_MODE*/, &dark, sizeof(dark));
     int corner = 2; // DWMWCP_ROUND
     DwmSetWindowAttribute(g.hwnd, 33 /*DWMWA_WINDOW_CORNER_PREFERENCE*/, &corner, sizeof(corner));
+    // With "Show accent color on title bars" on, DWM would paint the accent over the (hidden) caption area.
+    COLORREF none = 0xFFFFFFFE; // DWMWA_COLOR_NONE
+    DwmSetWindowAttribute(g.hwnd, 35 /*DWMWA_CAPTION_COLOR*/, &none, sizeof(none));
     int backdrop = 3; // DWMSBT_TRANSIENTWINDOW (acrylic)
     DwmSetWindowAttribute(g.hwnd, 38 /*DWMWA_SYSTEMBACKDROP_TYPE*/, &backdrop, sizeof(backdrop));
     MARGINS m = {-1, -1, -1, -1};

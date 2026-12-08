@@ -204,7 +204,6 @@ struct App {
     bool settingsOpen = false;
     int setFocus = -1; // keyboard focus row, -1 = none shown
 
-    std::wstring toast; // brief footer confirmation, e.g. "Copied 11/17"
 };
 static App g;
 
@@ -733,16 +732,6 @@ static void DrawFooter() {
     }
 
     float avail = right - (L::Left + 8) - 4;
-    if (!g.toast.empty()) { // confirmation replaces the date briefly
-        g.todayRect = D2D1::RectF(0, 0, 0, 0);
-        float x = L::Left + 10;
-        g.brush->SetColor(t.accentFg);
-        g.rt->DrawLine(D2D1::Point2F(x, cy), D2D1::Point2F(x + 3.5f, cy + 3.5f), g.brush, 1.5f, g.roundStroke);
-        g.rt->DrawLine(D2D1::Point2F(x + 3.5f, cy + 3.5f), D2D1::Point2F(x + 10, cy - 4), g.brush, 1.5f, g.roundStroke);
-        DrawStr(g.toast, g.fFooter, D2D1::RectF(x + 17, cy - 12, right, cy + 12), t.accentFg);
-        return;
-    }
-
     // Left side: today's date, in the longest format that fits.
     SYSTEMTIME st; GetLocalTime(&st);
     std::wstring today;
@@ -883,29 +872,26 @@ static std::wstring ShortDateNoYear() {
     return p.substr(0, ys) + p.substr(ye);
 }
 
-static void ShowToast(const std::wstring& text) {
-    g.toast = text;
-    SetTimer(g.hwnd, 3, 1600, nullptr);
-    Invalidate();
-}
-
-static void CopySelectedDate() {
+// Copies the selected day (or today) without the year. Returns false if nothing reached the clipboard.
+static bool CopySelectedDate() {
     int z = g.selZ != INT_MIN ? g.selZ : g.todayZ;
     int y, m, d; CivilFromDays(z, y, m, d);
     SYSTEMTIME st{}; st.wYear = WORD(y); st.wMonth = WORD(m); st.wDay = WORD(d);
     wchar_t buf[64] = {};
-    if (!GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &st, ShortDateNoYear().c_str(), buf, 64, nullptr)) return;
+    if (!GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &st, ShortDateNoYear().c_str(), buf, 64, nullptr)) return false;
     std::wstring text = buf;
-    if (!OpenClipboard(g.hwnd)) return;
+    if (!OpenClipboard(g.hwnd)) return false;
     EmptyClipboard();
+    bool ok = false;
     size_t bytes = (text.size() + 1) * sizeof(wchar_t);
     if (HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, bytes)) {
         memcpy(GlobalLock(mem), text.c_str(), bytes);
         GlobalUnlock(mem);
-        if (!SetClipboardData(CF_UNICODETEXT, mem)) GlobalFree(mem);
+        ok = SetClipboardData(CF_UNICODETEXT, mem) != nullptr;
+        if (!ok) GlobalFree(mem);
     }
     CloseClipboard();
-    ShowToast(L"Copied " + text);
+    return ok;
 }
 
 static void GoToday() {
@@ -1259,7 +1245,6 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_TIMER:
         if (wp == 1) { g.caretOn = !g.caretOn; Invalidate(); }
-        else if (wp == 3) { KillTimer(hwnd, 3); g.toast.clear(); Invalidate(); }
         else if (wp == 2) {
             int z = TodaySerial();
             if (z != g.todayZ) { g.todayZ = z; Invalidate(); }
@@ -1343,7 +1328,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (c == L'g' || c == L'G') OpenInput();
             else if (c == L't' || c == L'T') GoToday();
             else if (c == L's' || c == L'S') OpenSettings();
-            else if (c == L'\r') CopySelectedDate();
+            else if (c == L'\r') { // copy, then close like Esc so focus returns to the previous window
+                if (CopySelectedDate()) DestroyWindow(hwnd);
+                else MessageBeep(MB_ICONWARNING);
+            }
             return 0;
         }
         if (c == L'\r') { CommitInput(); return 0; }

@@ -24,7 +24,7 @@ It's a single native `.exe` of a few hundred KB, with no .NET, Electron, web vie
 | `←` `→` `↑` `↓` | Move the selected day (one day / one week) |
 | `Home` or `T` | Back to today |
 | `G` | Go to a date |
-| `Enter` | Copy the selected day (or today), without the year |
+| `Enter` | Copy the selected day (or today), without the year, and close |
 | `S` | Settings |
 | `Esc` | Close the go-to box or settings, otherwise close the widget |
 

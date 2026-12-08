@@ -344,8 +344,11 @@ static void ApplyWindowTheme() {
 }
 
 // Recompute layout + effective week start; resize the window around its current center.
+// While the settings panel is open the layout is left alone, so the panel doesn't shift under the mouse;
+// CloseSettings applies it.
 static void ApplySettings() {
     g.firstDow = g.set.weekStart == 0 ? g.localeFirstDow : g.set.weekStart == 1 ? 0 : 1;
+    if (g.settingsOpen) return;
     float oldW = L::W;
     L::Update(g.set.showWeek, g.set.showFiscal);
     if (g.hwnd && oldW != L::W) {
@@ -1085,6 +1088,7 @@ static void OpenSettings() {
 
 static void CloseSettings() {
     g.settingsOpen = false;
+    ApplySettings(); // resize for the columns chosen while the panel was open
     g.hover = H_NONE;
     Invalidate();
 }
@@ -1369,9 +1373,9 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
     case WM_APP_SUMMON:
         if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
-        CenterOnCursorMonitor(hwnd);
         if (g.inputOpen) CloseInput();
-        if (g.settingsOpen) CloseSettings();
+        if (g.settingsOpen) CloseSettings(); // before centering: closing may change the width
+        CenterOnCursorMonitor(hwnd);
         GoToday();
         SetForegroundWindow(hwnd);
         return 0;

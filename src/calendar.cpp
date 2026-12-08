@@ -633,7 +633,7 @@ static void DrawSettings() {
     };
     for (int i = 0; i < kSettingRows; i++) {
         D2D1_RECT_F r = SetRowRect(i);
-        bool hot = (g.hover == H_SETROW && g.hoverCell == i) || (g.hover == H_SETSEG && i == 0);
+        bool hot = g.hover == H_SETROW && g.hoverCell == i; // row 0 only highlights the hovered segment
         if (hot) FillRound(r, 6, g.press == H_SETROW && g.pressCell == i ? t.press : t.hover);
         if (g.setFocus == i) StrokeRound(r, 6, t.text2, 1.5f);
         float mid = (r.top + r.bottom) / 2;

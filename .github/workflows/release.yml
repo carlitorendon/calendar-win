@@ -1,18 +1,30 @@
 # Builds Calendar.exe and publishes it as a GitHub Release when a version tag (v1.2.3) is pushed.
+# It can also be run by hand (Actions > Release > Run workflow) to rebuild an existing tag's release.
 name: Release
 
 on:
   push:
     tags: ["v[0-9]*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to (re)publish, e.g. v1.2.3
+        required: true
 
 permissions:
   contents: write # create the release and upload the exe
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0 # full history and tags, for the release notes
 
       - name: Run unit tests
         shell: cmd
@@ -21,12 +33,32 @@ jobs:
       - name: Build
         shell: cmd
         env:
-          APP_VERSION: ${{ github.ref_name }}
+          APP_VERSION: ${{ env.TAG }}
         run: call build.cmd
 
+      - name: Write release notes from the commits since the previous tag
+        shell: bash
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null || true)
+          {
+            echo "## Changes"
+            echo
+            git log --no-merges --format='- %s (%h)' "${prev:+$prev..}$TAG"
+            if [ -n "$prev" ]; then
+              echo
+              echo "**Full changelog:** https://github.com/$GITHUB_REPOSITORY/compare/$prev...$TAG"
+            fi
+          } > build/notes.md
+          cat build/notes.md
+
       - name: Publish release
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: gh release create $env:TAG build/Calendar.exe --title $env:TAG --generate-notes --verify-tag
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file build/notes.md
+            gh release upload "$TAG" build/Calendar.exe --clobber
+          else
+            gh release create "$TAG" build/Calendar.exe --title "$TAG" --notes-file build/notes.md --verify-tag
+          fi

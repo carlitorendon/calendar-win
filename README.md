@@ -122,7 +122,7 @@ git tag v1.2.3
 git push origin v1.2.3
 ```
 
-The [Release workflow](.github/workflows/release.yml) then runs the unit tests, builds `Calendar.exe` with that version, and publishes a GitHub Release with the exe attached and release notes generated from the commits since the previous release. If the tests fail, nothing is published.
+The [Release workflow](.github/workflows/release.yml) then runs the unit tests, builds `Calendar.exe` with that version, and publishes a GitHub Release with the exe attached and release notes listing the commit messages since the previous release. If the tests fail, nothing is published. To rebuild an existing tag's release, run the workflow by hand from the **Actions** tab and give it the tag.
 
 ## Tips
 

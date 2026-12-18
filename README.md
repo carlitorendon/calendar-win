@@ -80,6 +80,12 @@ Each release on the [Releases page](https://github.com/carlitorendon/calendar-wi
 gh release download -R carlitorendon/calendar-win -p Calendar.exe
 ```
 
+In a clone of this repo, `tools\update.ps1` downloads the latest release into `build\`, the same place `build.cmd` puts it, so computers that build and computers that only download use the same path. It does nothing if you already have that version (or a newer local build, unless you pass `-Force`), closes a running copy before replacing it, and doesn't need `gh`:
+
+```powershell
+powershell -File tools\update.ps1
+```
+
 The exe isn't code-signed. A copy downloaded with a browser gets the Windows "downloaded from the internet" mark, so SmartScreen may warn the first time you run it: choose **More info** > **Run anyway**, or run `Unblock-File .\Calendar.exe`. Copies downloaded with `gh` don't get the mark.
 
 The version is shown in the settings panel (`S`) and in the exe's **Properties** > **Details**.

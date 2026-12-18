@@ -1,8 +1,8 @@
 @echo off
-setlocal
+setlocal EnableDelayedExpansion
 rem Builds build\Calendar.exe with the MSVC toolchain (static CRT, no runtime dependencies).
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
-for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSDIR=%%i"
+for /f "usebackq delims=" %%i in (`""!VSWHERE!" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath"`) do set "VSDIR=%%i"
 if not defined VSDIR (
   echo Visual Studio C++ tools not found.
   exit /b 1

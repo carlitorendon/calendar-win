@@ -19,6 +19,8 @@
 #include <climits>
 #include <algorithm>
 
+#include "version.h"
+
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
 #pragma comment(lib, "advapi32.lib")
@@ -669,6 +671,8 @@ static void DrawSettings() {
     float noteY = L::SetY + kSettingRows * L::SetRowH + 6;
     DrawStr(L"Saved to %APPDATA%\\CalendarWin\\settings.ini", g.fSetSub,
             D2D1::RectF(L::Left + 12, noteY, L::Right, noteY + 18), t.text3);
+    DrawStr(L"Version " APP_WIDEN(APP_VERSION), g.fSetSub,
+            D2D1::RectF(L::Left + 12, noteY + 18, L::Right, noteY + 36), t.text3);
 }
 
 static void ChangeSetting(int row, int dir) { // dir: 0 = toggle/cycle, -1/+1 = left/right

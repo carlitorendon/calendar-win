@@ -1,0 +1,32 @@
+# Builds Calendar.exe and publishes it as a GitHub Release when a version tag (v1.2.3) is pushed.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: write # create the release and upload the exe
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run unit tests
+        shell: cmd
+        run: call test.cmd
+
+      - name: Build
+        shell: cmd
+        env:
+          APP_VERSION: ${{ github.ref_name }}
+        run: call build.cmd
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create $env:TAG build/Calendar.exe --title $env:TAG --generate-notes --verify-tag
